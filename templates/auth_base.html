@@ -1,0 +1,44 @@
+{% load static %}<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}登入{% endblock %}｜MySchedule</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="auth-body">
+<div class="auth-shell">
+  <section class="auth-aside">
+    <div class="brand">
+      <span class="brand-mark"><i class="bi bi-calendar3-week"></i></span>
+      <span class="brand-text">MySchedule<small>我的課表</small></span>
+    </div>
+    <div class="auth-pitch">
+      <h1>課表與選課管理系統</h1>
+      <p>{{ SEMESTER_NAME }}・選課、課表、課程進度與出缺席，集中在同一個平台。</p>
+      <ul class="auth-features">
+        <li><i class="bi bi-ui-checks-grid"></i><span><strong>線上選課</strong>自動檢查衝堂，學分須介於 15–24 之間</span></li>
+        <li><i class="bi bi-person-check"></i><span><strong>教師點名</strong>出席、遲到、缺席、請假即時統計</span></li>
+        <li><i class="bi bi-graph-up-arrow"></i><span><strong>學習進度</strong>學生隨時掌握課程進度與出席率</span></li>
+      </ul>
+    </div>
+    <div class="auth-aside-foot">期中作業｜學號：{{ STUDENT_ID }}</div>
+  </section>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <div class="brand brand-dark d-lg-none mb-4">
+        <span class="brand-mark"><i class="bi bi-calendar3-week"></i></span>
+        <span class="brand-text">MySchedule<small>我的課表</small></span>
+      </div>
+      {% include "includes/messages.html" %}
+      {% block content %}{% endblock %}
+    </div>
+    <div class="auth-foot d-lg-none">期中作業｜學號：{{ STUDENT_ID }}</div>
+  </main>
+</div>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

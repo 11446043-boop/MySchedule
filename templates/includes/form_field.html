@@ -1,0 +1,12 @@
+{# Renders one form field: label, input, help text and Chinese error messages. #}
+<div class="form-field{% if field.errors %} has-error{% endif %}">
+  <label class="form-label" for="{{ field.id_for_label }}">
+    {{ field.label }}{% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+  </label>
+  {{ field }}
+  {% if field.errors %}
+    {% for error in field.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
+  {% elif field.help_text %}
+    <div class="form-help">{{ field.help_text|safe }}</div>
+  {% endif %}
+</div>

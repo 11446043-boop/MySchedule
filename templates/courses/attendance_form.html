@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}點名｜{{ course.name }}{% endblock %}
+{% block breadcrumb %}
+<nav class="crumbs" aria-label="頁面路徑">
+  <a href="{{ course.get_absolute_url }}">{{ course.name }}</a><i class="bi bi-chevron-right"></i>
+  <span>{% if is_new %}點名{% else %}編輯點名紀錄{% endif %}</span>
+</nav>
+{% endblock %}
+{% block page_title %}{% if is_new %}點名{% else %}編輯點名紀錄{% endif %}・第 {{ lesson_number }} 堂{% endblock %}
+{% block page_subtitle %}{{ course.name }}・{{ course.get_weekday_display }} {{ course.time_range }}{% if course.classroom %}・{{ course.classroom }}{% endif %}{% endblock %}
+{% block page_actions %}{% endblock %}
+
+{% block content %}
+<form method="post" class="attendance-form" novalidate data-attendance>
+  {% csrf_token %}
+  {% if form.errors %}
+  <div class="alert alert-danger form-alert" role="alert">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <div>資料尚未儲存，請修正下方標示的欄位。</div>
+  </div>
+  {% endif %}
+
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="panel-header panel-header-wrap">
+        <div>
+          <h2 class="panel-title">學生名單</h2>
+          <p class="panel-meta">{{ rows|length }} 位學生・預設為「出席」，只需標記例外狀況</p>
+        </div>
+        <div class="bulk-actions">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-mark-all="present"><i class="bi bi-check2-all"></i> 全部出席</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-mark-all="absent"><i class="bi bi-x-circle"></i> 全部缺席</button>
+        </div>
+      </div>
+      {% if rows %}
+      <ul class="roll-list">
+        {% for row in rows %}
+        <li class="roll-row" style="--i: {{ forloop.counter0 }}">
+          <span class="avatar avatar-sm">{{ row.student.first_name|default:row.student.username|slice:":1"|upper }}</span>
+          <span class="roll-name">
+            <strong>{{ row.student.first_name|default:row.student.username }}</strong>
+            <small>{{ row.student.username }}</small>
+          </span>
+          <div class="seg" role="radiogroup" aria-label="{{ row.student.first_name|default:row.student.username }} 的出缺席">
+            {% for value, label in status_choices %}
+            <label class="seg-option st-{{ value }}">
+              <input type="radio" name="status_{{ row.student.pk }}" value="{{ value }}"{% if row.status == value %} checked{% endif %}>
+              <span>{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state empty-state-sm">
+        <div class="empty-icon"><i class="bi bi-people"></i></div>
+        <p>此課程目前沒有修課學生，仍可記錄本堂上課內容。</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <aside class="side-stack attendance-side">
+      <section class="panel">
+        <div class="panel-header"><h2 class="panel-title">本堂資訊</h2></div>
+        <div class="panel-form">
+          {% include "includes/form_field.html" with field=form.date %}
+          {% include "includes/form_field.html" with field=form.topic %}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header"><h2 class="panel-title">點名摘要</h2></div>
+        <ul class="tally">
+          <li class="st-present"><span data-tally="present">0</span>出席</li>
+          <li class="st-late"><span data-tally="late">0</span>遲到</li>
+          <li class="st-absent"><span data-tally="absent">0</span>缺席</li>
+          <li class="st-leave"><span data-tally="leave">0</span>請假</li>
+        </ul>
+        <div class="panel-form pt-0">
+          <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle"></i> {% if is_new %}完成點名{% else %}儲存變更{% endif %}</button>
+          <a class="btn btn-outline-secondary w-100 mt-2" href="{{ course.get_absolute_url }}">取消</a>
+        </div>
+      </section>
+    </aside>
+  </div>
+</form>
+
+{% if not is_new %}
+<form method="post" action="{% url 'courses:delete_session' session.pk %}" class="danger-zone" onsubmit="return confirm('確定要刪除這一堂的上課與點名紀錄嗎？此動作無法復原。');">
+  {% csrf_token %}
+  <span><i class="bi bi-exclamation-triangle"></i> 點錯日期或誤建紀錄？可刪除這一堂的上課與點名紀錄。</span>
+  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3"></i> 刪除此堂紀錄</button>
+</form>
+{% endif %}
+{% endblock %}

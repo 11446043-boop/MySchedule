@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}課程管理{% endblock %}
+{% block page_title %}課程管理{% endblock %}
+{% block page_subtitle %}管理員專區：建立課程、指派授課教師，並掌握各課程的修課人數與上課進度。{% endblock %}
+
+{% block content %}
+<section class="kpi-grid" aria-label="課程統計">
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-journal-bookmark"></i></div>
+    <div>
+      <div class="kpi-label">課程總數</div>
+      <div class="kpi-value"><span data-count="{{ stats.courses }}">{{ stats.courses }}</span><span class="kpi-unit">門</span></div>
+      <div class="kpi-sub">{% if unassigned %}<span class="text-warning-2">{{ unassigned }} 門尚未指派教師</span>{% else %}皆已指派教師{% endif %}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-easel"></i></div>
+    <div><div class="kpi-label">教師</div><div class="kpi-value"><span data-count="{{ stats.teachers }}">{{ stats.teachers }}</span><span class="kpi-unit">位</span></div></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-mortarboard"></i></div>
+    <div><div class="kpi-label">學生</div><div class="kpi-value"><span data-count="{{ stats.students }}">{{ stats.students }}</span><span class="kpi-unit">位</span></div></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon kpi-icon-warn"><i class="bi bi-exclamation-triangle"></i></div>
+    <div>
+      <div class="kpi-label">未達最低學分</div>
+      <div class="kpi-value"><span data-count="{{ stats.below_min }}">{{ stats.below_min }}</span><span class="kpi-unit">位學生</span></div>
+      <div class="kpi-sub"><a href="{% url 'manage:users' %}?role=student">低於 {{ credit_min }} 學分・查看學生</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header panel-header-wrap">
+    <div>
+      <h2 class="panel-title">課程列表</h2>
+      <p class="panel-meta">點選課程可查看修課學生、點名紀錄並指派必修</p>
+    </div>
+    <form class="search-form" method="get" role="search">
+      <i class="bi bi-search"></i>
+      <input class="form-control form-control-sm" type="search" name="q" value="{{ query }}" placeholder="搜尋課程、教師或教室" aria-label="搜尋課程">
+      {% if query %}<a class="btn btn-link btn-sm" href="{% url 'courses:course_list' %}">清除</a>{% endif %}
+    </form>
+  </div>
+
+  {% if courses %}
+  <div class="table-responsive">
+    <table class="table data-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">課程名稱</th>
+          <th scope="col">授課教師</th>
+          <th scope="col">上課時間</th>
+          <th scope="col">學分</th>
+          <th scope="col">修課人數</th>
+          <th scope="col" style="min-width: 150px">課程進度</th>
+          <th scope="col">選課</th>
+          <th scope="col" class="text-end">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+        <tr>
+          <td><a class="course-link" href="{{ course.get_absolute_url }}"><span class="color-dot course-{{ course.color }}"></span>{{ course.name }}</a></td>
+          <td>{% if course.teacher %}{{ course.teacher_name }}{% else %}<span class="status-badge status-conflict">未指派</span>{% endif %}</td>
+          <td class="tabular text-nowrap">{{ course.get_weekday_display }} {{ course.time_range }}<div class="user-cell-sub">{{ course.classroom|default:"—" }}</div></td>
+          <td class="tabular">{{ course.credits }}</td>
+          <td class="tabular">{{ course.student_count }} 人</td>
+          <td>
+            <div class="mini-rate">
+              <div class="bar bar-sm"><span class="bar-fill" style="--p: {{ course.progress_percent }}%"></span></div>
+              <span class="tabular">{{ course.held_sessions }}/{{ course.total_sessions }}</span>
+            </div>
+          </td>
+          <td>{% if course.is_open %}<span class="status-badge status-done">開放</span>{% else %}<span class="status-badge status-muted">僅指派</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'courses:course_update' course.pk %}"><i class="bi bi-pencil"></i> 編輯</a>
+            <a class="btn btn-sm btn-outline-danger" href="{% url 'courses:course_delete' course.pk %}"><i class="bi bi-trash3"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif query %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-search"></i></div>
+    <h3>找不到符合的課程</h3>
+    <p>沒有課程符合「{{ query }}」。</p>
+    <a class="btn btn-outline-secondary" href="{% url 'courses:course_list' %}">顯示全部課程</a>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-journal-plus"></i></div>
+    <h3>目前還沒有課程</h3>
+    <p>建立課程並指派授課教師後，學生即可選課。</p>
+    <a class="btn btn-primary" href="{% url 'courses:course_create' %}"><i class="bi bi-plus-lg"></i> 新增課程</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}課程與出缺席{% endblock %}
+{% block page_title %}課程與出缺席{% endblock %}
+{% block page_subtitle %}每門課程的上課進度，以及您的出席、遲到、缺席與請假紀錄。{% endblock %}
+
+{% block content %}
+{% include "includes/credit_meter.html" %}
+
+{% if courses %}
+<div class="course-grid">
+  {% for course in courses %}
+  <article class="course-tile course-{{ course.color }}">
+    <header class="course-tile-head">
+      <div class="course-tile-title">
+        <a href="{{ course.get_absolute_url }}">{{ course.name }}</a>
+        <div class="course-tile-meta">
+          <span><i class="bi bi-calendar3"></i> {{ course.get_weekday_display }} {{ course.time_range }}</span>
+          {% if course.classroom %}<span><i class="bi bi-geo-alt"></i> {{ course.classroom }}</span>{% endif %}
+          <span><i class="bi bi-person"></i> {{ course.teacher_name }}</span>
+        </div>
+      </div>
+      <div class="course-tile-tags">
+        <span class="kind-tag kind-{{ course.enrollment.kind }}">{{ course.enrollment.get_kind_display }}</span>
+        <span class="credit-tag">{{ course.credits }} 學分</span>
+      </div>
+    </header>
+
+    {% include "includes/progress.html" %}
+
+    <div class="attend-row">
+      <div class="attend-rate{% if course.attendance.rate is not None and course.attendance.rate < 80 %} is-warn{% endif %}">
+        <span class="attend-rate-value">{% if course.attendance.rate is not None %}{{ course.attendance.rate }}%{% else %}—{% endif %}</span>
+        <span class="attend-rate-label">出席率</span>
+      </div>
+      <ul class="attend-counts">
+        <li class="st-present"><span>{{ course.attendance.present }}</span>出席</li>
+        <li class="st-late"><span>{{ course.attendance.late }}</span>遲到</li>
+        <li class="st-absent"><span>{{ course.attendance.absent }}</span>缺席</li>
+        <li class="st-leave"><span>{{ course.attendance.leave }}</span>請假</li>
+      </ul>
+    </div>
+
+    <footer class="course-tile-foot">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ course.get_absolute_url }}"><i class="bi bi-list-check"></i> 出缺席明細</a>
+      {% if course.enrollment.is_required %}
+      <span class="text-muted-2"><i class="bi bi-lock"></i> 必修，由管理員指派</span>
+      {% else %}
+      <form method="post" action="{% url 'courses:course_drop' course.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-dash-circle"></i> 退選</button>
+      </form>
+      {% endif %}
+    </footer>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="panel">
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-journal"></i></div>
+    <h3>目前沒有修習中的課程</h3>
+    <p>請前往「選課」選擇本學期的課程。</p>
+    <a class="btn btn-primary" href="{% url 'courses:course_list' %}"><i class="bi bi-ui-checks-grid"></i> 前往選課</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

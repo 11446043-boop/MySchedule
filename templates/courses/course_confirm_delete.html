@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}刪除課程{% endblock %}
+{% block breadcrumb %}
+<nav class="crumbs" aria-label="頁面路徑">
+  <a href="{% url 'courses:course_list' %}">課程管理</a><i class="bi bi-chevron-right"></i><span>刪除課程</span>
+</nav>
+{% endblock %}
+{% block page_title %}刪除課程{% endblock %}
+{% block page_subtitle %}刪除前請再次確認課程資訊。{% endblock %}
+{% block page_actions %}{% endblock %}
+
+{% block content %}
+<section class="panel confirm-panel">
+  <div class="confirm-icon"><i class="bi bi-exclamation-triangle"></i></div>
+  <h2 class="confirm-title">確定要刪除「{{ course.name }}」嗎？</h2>
+  <p class="confirm-text">刪除後將無法復原。{% if student_count %}目前有 <strong>{{ student_count }} 位學生</strong>修習此課程，課程會一併從他們的課表中移除{% if session_count %}，{{ session_count }} 堂上課與點名紀錄也會一併刪除{% endif %}。{% else %}目前沒有學生修習此課程。{% endif %}</p>
+
+  <dl class="confirm-summary">
+    <div><dt>星期</dt><dd>{{ course.get_weekday_display }}</dd></div>
+    <div><dt>時間</dt><dd class="tabular">{{ course.time_range }}</dd></div>
+    <div><dt>教室／地點</dt><dd>{{ course.classroom|default:"未填寫" }}</dd></div>
+    <div><dt>授課教師</dt><dd>{{ course.teacher_name }}</dd></div>
+  </dl>
+
+  {# The actual deletion only happens on POST, protected by the CSRF token. #}
+  <form method="post" class="confirm-actions">
+    {% csrf_token %}
+    <a class="btn btn-outline-secondary" href="{{ course.get_absolute_url }}">取消</a>
+    <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i> 確定刪除</button>
+  </form>
+</section>
+{% endblock %}

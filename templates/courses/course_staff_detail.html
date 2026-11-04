@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{# Course page for the course's TEACHER and for ADMINISTRATORS. #}
+
+{% block title %}{{ course.name }}{% endblock %}
+{% block breadcrumb %}
+<nav class="crumbs" aria-label="頁面路徑">
+  {% if is_admin %}<a href="{% url 'courses:course_list' %}">課程管理</a>{% else %}<a href="{% url 'courses:dashboard' %}">教學總覽</a>{% endif %}
+  <i class="bi bi-chevron-right"></i><span>課程詳情</span>
+</nav>
+{% endblock %}
+{% block page_title %}{{ course.name }}{% endblock %}
+{% block page_subtitle %}{{ course.get_weekday_display }} {{ course.time_range }}{% if course.classroom %}・{{ course.classroom }}{% endif %}・授課教師：{{ course.teacher_name }}・{{ course.credits }} 學分{% endblock %}
+{% block page_actions %}
+{% if can_take %}
+<a class="btn btn-primary" href="{% url 'courses:take_attendance' course.pk %}"><i class="bi bi-person-check"></i> 點名（第 {{ course.held_sessions|add:1 }} 堂）</a>
+{% endif %}
+{% if is_admin %}
+<a class="btn btn-outline-secondary" href="{% url 'courses:course_update' course.pk %}"><i class="bi bi-pencil"></i> 編輯</a>
+<a class="btn btn-outline-danger" href="{% url 'courses:course_delete' course.pk %}"><i class="bi bi-trash3"></i> 刪除</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="kpi-grid" aria-label="課程統計">
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-flag"></i></div>
+    <div class="kpi-text-wrap w-100">
+      <div class="kpi-label">課程進度</div>
+      <div class="kpi-value"><span data-count="{{ course.progress_percent }}">{{ course.progress_percent }}</span><span class="kpi-unit">%</span></div>
+      <div class="bar bar-sm"><span class="bar-fill" style="--p: {{ course.progress_percent }}%"></span></div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-collection"></i></div>
+    <div>
+      <div class="kpi-label">已上課／總堂數</div>
+      <div class="kpi-value"><span data-count="{{ course.held_sessions }}">{{ course.held_sessions }}</span><span class="kpi-unit">/ {{ course.total_sessions }} 堂</span></div>
+      <div class="kpi-sub">每堂 {{ course.duration_minutes }} 分鐘</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-people"></i></div>
+    <div>
+      <div class="kpi-label">修課學生</div>
+      <div class="kpi-value"><span data-count="{{ roster|length }}">{{ roster|length }}</span><span class="kpi-unit">人</span></div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-person-check"></i></div>
+    <div>
+      <div class="kpi-label">平均出席率</div>
+      {% if attendance.rate is not None %}
+      <div class="kpi-value"><span data-count="{{ attendance.rate }}">{{ attendance.rate }}</span><span class="kpi-unit">%</span></div>
+      {% else %}<div class="kpi-value text-muted-2">—</div>{% endif %}
+      <div class="kpi-sub">缺席 {{ attendance.absent }} 人次・請假 {{ attendance.leave }} 人次</div>
+    </div>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <div class="side-stack">
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">修課學生</h2>
+          <p class="panel-meta">{{ roster|length }} 人・出席率以已點名的堂數計算（出席與遲到視為出席）</p>
+        </div>
+      </div>
+      {% if roster %}
+      <div class="table-responsive">
+        <table class="table data-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">學生</th>
+              <th scope="col">類別</th>
+              <th scope="col">出席</th>
+              <th scope="col">遲到</th>
+              <th scope="col">缺席</th>
+              <th scope="col">請假</th>
+              <th scope="col" style="min-width: 140px">出席率</th>
+              {% if is_admin %}<th scope="col" class="text-end">操作</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in roster %}
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <span class="avatar avatar-sm">{{ e.student.first_name|default:e.student.username|slice:":1"|upper }}</span>
+                  <div>
+                    <div class="user-cell-name">{% if is_admin %}<a href="{% url 'courses:student_schedule' e.student.pk %}">{{ e.student.first_name|default:e.student.username }}</a>{% else %}{{ e.student.first_name|default:e.student.username }}{% endif %}</div>
+                    <div class="user-cell-sub">{{ e.student.username }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="kind-tag kind-{{ e.kind }}">{{ e.get_kind_display }}</span></td>
+              <td class="tabular">{{ e.attendance.present }}</td>
+              <td class="tabular">{{ e.attendance.late }}</td>
+              <td class="tabular{% if e.attendance.absent %} text-danger-2{% endif %}">{{ e.attendance.absent }}</td>
+              <td class="tabular">{{ e.attendance.leave }}</td>
+              <td>
+                {% if e.attendance.rate is not None %}
+                <div class="mini-rate{% if e.attendance.rate < 80 %} is-warn{% endif %}">
+                  <div class="bar bar-sm"><span class="bar-fill" style="--p: {{ e.attendance.rate }}%"></span></div>
+                  <span class="tabular">{{ e.attendance.rate }}%</span>
+                </div>
+                {% else %}<span class="text-muted-2">—</span>{% endif %}
+              </td>
+              {% if is_admin %}
+              <td class="text-end">
+                <form method="post" action="{% url 'courses:enrollment_remove' e.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button type="submit" class="btn btn-sm btn-link text-danger" title="移除此學生" aria-label="移除 {{ e.student.username }}"><i class="bi bi-x-lg"></i></button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state empty-state-sm"><p>目前沒有學生修習此課程。</p></div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">上課與點名紀錄</h2>
+          <p class="panel-meta">已上課 {{ course.held_sessions }} 堂，共 {{ course.total_sessions }} 堂</p>
+        </div>
+        {% if can_take %}<a class="btn btn-sm btn-primary" href="{% url 'courses:take_attendance' course.pk %}"><i class="bi bi-plus-lg"></i> 新增點名</a>{% endif %}
+      </div>
+      {% if sessions %}
+      <ul class="session-list">
+        {% for s in sessions %}
+        <li>
+          <a href="{% url 'courses:edit_session' s.pk %}" class="session-link">
+            <span class="session-date"><strong>{{ s.date|date:"m/d" }}</strong><small>{{ s.date|date:"l" }}</small></span>
+            <span class="session-topic">{{ s.topic|default:"（未填寫主題）" }}</span>
+            <span class="session-counts">
+              <span class="att-pill st-present">出席 {{ s.present }}</span>
+              {% if s.late %}<span class="att-pill st-late">遲到 {{ s.late }}</span>{% endif %}
+              {% if s.absent %}<span class="att-pill st-absent">缺席 {{ s.absent }}</span>{% endif %}
+              {% if s.leave %}<span class="att-pill st-leave">請假 {{ s.leave }}</span>{% endif %}
+            </span>
+            <i class="bi bi-chevron-right session-arrow"></i>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state empty-state-sm">
+        <div class="empty-icon"><i class="bi bi-clipboard-check"></i></div>
+        <p>尚未有上課紀錄。點選「點名」開始第 1 堂課。</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="side-stack">
+    <section class="panel detail-panel course-{{ course.color }}">
+      <div class="panel-header">
+        <h2 class="panel-title">課程資訊</h2>
+        {% if course.is_open %}<span class="status-badge status-done">開放選課</span>{% else %}<span class="status-badge status-muted">僅限指派</span>{% endif %}
+      </div>
+      <dl class="detail-list detail-list-1">
+        <div><dt>授課教師</dt><dd>{{ course.teacher_name }}</dd></div>
+        <div><dt>上課時間</dt><dd class="tabular">{{ course.get_weekday_display }} {{ course.time_range }}</dd></div>
+        <div><dt>教室／地點</dt><dd>{{ course.classroom|default:"未填寫" }}</dd></div>
+        <div><dt>學分／總堂數</dt><dd>{{ course.credits }} 學分・{{ course.total_sessions }} 堂</dd></div>
+        <div><dt>備註</dt><dd>{{ course.notes|default:"無"|linebreaksbr }}</dd></div>
+      </dl>
+    </section>
+
+    {% if is_admin %}
+    <section class="panel">
+      <div class="panel-header"><h2 class="panel-title">指派給學生（必修）</h2></div>
+      {% if assignable_students %}
+      <form method="post" action="{% url 'courses:enrollment_assign' %}" class="panel-form">
+        {% csrf_token %}
+        <input type="hidden" name="course" value="{{ course.pk }}">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <label class="form-label" for="assign-student">學生</label>
+        <select id="assign-student" name="student" class="form-select" required>
+          {% for s in assignable_students %}<option value="{{ s.pk }}">{{ s.first_name|default:s.username }}（{{ s.username }}）</option>{% endfor %}
+        </select>
+        <div class="form-help">若時間衝突或超過學分上限，系統將拒絕指派。</div>
+        <button type="submit" class="btn btn-primary w-100 mt-3"><i class="bi bi-person-plus"></i> 指派為必修</button>
+      </form>
+      {% else %}
+      <div class="empty-state empty-state-sm"><p>所有學生都已修習此課程。</p></div>
+      {% endif %}
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}新增帳號{% endblock %}
+{% block breadcrumb %}
+<nav class="crumbs" aria-label="頁面路徑">
+  <a href="{% url 'manage:users' %}">帳號管理</a><i class="bi bi-chevron-right"></i><span>新增帳號</span>
+</nav>
+{% endblock %}
+{% block page_title %}新增帳號{% endblock %}
+{% block page_subtitle %}為學生、教師或管理員建立帳號。建立後請將帳號與初始密碼交給使用者。{% endblock %}
+{% block page_actions %}{% endblock %}
+
+{% block content %}
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.errors %}
+  <div class="alert alert-danger form-alert" role="alert">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <div>資料尚未儲存，請修正下方標示的欄位。</div>
+  </div>
+  {% endif %}
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>角色</h2>
+      <p>學生可選課；教師只能看到指派給自己的課程並點名；管理員可管理全部資料。</p>
+    </div>
+    <div class="form-section-body">
+      <div class="role-picker">
+        {% for radio in form.role %}
+        <label class="role-option" for="{{ radio.id_for_label }}">
+          {{ radio.tag }}
+          <i class="bi {% if radio.data.value == 'student' %}bi-mortarboard{% elif radio.data.value == 'teacher' %}bi-easel{% else %}bi-shield-lock{% endif %}"></i>
+          <span>{{ radio.choice_label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>帳號資料</h2>
+      <p>帳號建立後不可更改，建議使用學號或教職員編號。</p>
+    </div>
+    <div class="form-section-body">
+      {% include "includes/form_field.html" with field=form.username %}
+      <div class="form-grid-2">
+        {% include "includes/form_field.html" with field=form.first_name %}
+        {% include "includes/form_field.html" with field=form.email %}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>初始密碼</h2>
+      <p>使用者第一次登入後，請提醒他在「個人資料」變更密碼。</p>
+    </div>
+    <div class="form-section-body">
+      {% include "includes/form_field.html" with field=form.password %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <a class="btn btn-outline-secondary" href="{% url 'manage:users' %}">取消</a>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus"></i> 建立帳號</button>
+  </div>
+</form>
+{% endblock %}

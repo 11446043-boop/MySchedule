@@ -1,0 +1,33 @@
+{# Upcoming classes panel. Needs: upcoming. #}
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">即將到來的課程</h2>
+      <p class="panel-meta">依台灣時間排序</p>
+    </div>
+  </div>
+  {% if upcoming %}
+  <ul class="upcoming-list">
+    {% for item in upcoming %}
+    <li>
+      <a class="upcoming-item course-{{ item.course.color }}" href="{{ item.course.get_absolute_url }}">
+        <span class="upcoming-when{% if item.is_today %} is-today{% endif %}">
+          <span class="upcoming-day">{{ item.label }}</span>
+          <span class="upcoming-date">{{ item.date }}</span>
+        </span>
+        <span class="upcoming-body">
+          <span class="upcoming-name">{{ item.course.name }}</span>
+          <span class="upcoming-meta">{{ item.course.time_range }}{% if item.course.classroom %}・{{ item.course.classroom }}{% endif %}</span>
+        </span>
+        {% if item.in_progress %}<span class="status-badge status-live"><span class="live-dot"></span>進行中</span>{% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state empty-state-sm">
+    <div class="empty-icon"><i class="bi bi-cup-hot"></i></div>
+    <p>目前沒有即將到來的課程。</p>
+  </div>
+  {% endif %}
+</section>

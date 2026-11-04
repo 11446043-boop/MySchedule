@@ -1,0 +1,22 @@
+{# Credit meter (min 15, max 24). Needs: credits (from services.credit_status). #}
+<section class="panel credit-panel{% if credits.ok %} is-ok{% else %} is-low{% endif %}">
+  <div class="credit-top">
+    <div>
+      <div class="credit-label">{{ credits.semester }}・修課學分</div>
+      <div class="credit-value"><span data-count="{{ credits.total }}">{{ credits.total }}</span><small> / {{ credits.max }} 學分</small></div>
+    </div>
+    {% if credits.ok %}
+    <span class="status-badge status-done"><i class="bi bi-check2-circle"></i> 符合學分規定</span>
+    {% else %}
+    <span class="status-badge status-conflict"><i class="bi bi-exclamation-triangle"></i> 尚差 {{ credits.missing }} 學分</span>
+    {% endif %}
+  </div>
+  <div class="credit-track" role="progressbar" aria-label="修課學分" aria-valuenow="{{ credits.total }}" aria-valuemin="0" aria-valuemax="{{ credits.max }}">
+    <span class="credit-fill" style="--p: {{ credits.percent }}%"></span>
+    <span class="credit-min" style="left: {{ credits.min_percent }}%"><span>最低 {{ credits.min }}</span></span>
+  </div>
+  <div class="credit-foot">
+    <span>本學期須修 {{ credits.min }}–{{ credits.max }} 學分</span>
+    <span>{% if credits.remaining %}還可加選 {{ credits.remaining }} 學分{% else %}已達學分上限{% endif %}</span>
+  </div>
+</section>
