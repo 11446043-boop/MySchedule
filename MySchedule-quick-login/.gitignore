@@ -1,0 +1,25 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Local database (each computer creates its own with `python manage.py migrate`)
+db.sqlite3
+db.sqlite3-journal
+
+# Secrets / local settings
+.env
+.env.*
+
+# Collected static files (not needed: WhiteNoise serves static/ directly)
+staticfiles/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
