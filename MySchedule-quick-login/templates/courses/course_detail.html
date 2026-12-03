@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{# Course page for STUDENTS. Teachers and admins use course_staff_detail.html. #}
+
+{% block title %}{{ course.name }}{% endblock %}
+{% block breadcrumb %}
+<nav class="crumbs" aria-label="頁面路徑">
+  {% if enrollment %}<a href="{% url 'courses:my_courses' %}">課程與出缺席</a>{% else %}<a href="{% url 'courses:course_list' %}">選課</a>{% endif %}
+  <i class="bi bi-chevron-right"></i><span>課程詳情</span>
+</nav>
+{% endblock %}
+{% block page_title %}{{ course.name }}{% endblock %}
+{% block page_subtitle %}{{ course.get_weekday_display }} {{ course.time_range }}{% if course.classroom %}・{{ course.classroom }}{% endif %}・{{ course.teacher_name }}{% endblock %}
+{% block page_actions %}{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+  <div class="side-stack">
+    <section class="panel detail-panel course-{{ course.color }}">
+      <div class="panel-header">
+        <h2 class="panel-title">課程資訊</h2>
+        <span class="credit-tag">{{ course.credits }} 學分</span>
+      </div>
+      <dl class="detail-list">
+        <div><dt>授課教師</dt><dd>{{ course.teacher_name }}</dd></div>
+        <div><dt>上課時間</dt><dd class="tabular">{{ course.get_weekday_display }} {{ course.time_range }}</dd></div>
+        <div><dt>教室／地點</dt><dd>{{ course.classroom|default:"未填寫" }}</dd></div>
+        <div><dt>總堂數</dt><dd>{{ course.total_sessions }} 堂（每堂 {{ course.duration_minutes }} 分鐘）</dd></div>
+        <div class="detail-wide"><dt>備註</dt><dd>{{ course.notes|default:"無"|linebreaksbr }}</dd></div>
+      </dl>
+      <div class="panel-pad">{% include "includes/progress.html" %}</div>
+    </section>
+
+    {% if enrollment %}
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">我的出缺席紀錄</h2>
+          <p class="panel-meta">共 {{ records|length }} 堂已點名</p>
+        </div>
+      </div>
+      {% if records %}
+      <ul class="history-list">
+        {% for record in records %}
+        <li>
+          <span class="history-no">第 {{ forloop.counter }} 堂</span>
+          <span class="history-date tabular">{{ record.session.date|date:"Y/m/d" }}</span>
+          <span class="history-topic">{{ record.session.topic|default:"—" }}</span>
+          <span class="att-pill st-{{ record.status }}">{{ record.get_status_display }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state empty-state-sm"><p>授課教師尚未點名。</p></div>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="side-stack">
+    <section class="panel">
+      <div class="panel-header"><h2 class="panel-title">修課狀態</h2></div>
+      <div class="status-block">
+        {% if enrollment %}
+          {% if enrollment.is_required %}
+          <span class="kind-tag kind-required">必修</span>
+          <p>此課程由管理員指派，已列入您的課表，無法自行退選。</p>
+          {% else %}
+          <span class="kind-tag kind-elective">選修</span>
+          <p>您已自行加選此課程。</p>
+          <form method="post" action="{% url 'courses:course_drop' course.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-dash-circle"></i> 退選此課程</button>
+          </form>
+          {% endif %}
+        {% elif conflict %}
+          <span class="status-badge status-conflict">時間衝突</span>
+          <p>此課程與您已修的「{{ conflict.name }}」（{{ conflict.get_weekday_display }} {{ conflict.time_range }}）時間重疊，無法加選。</p>
+        {% elif too_many %}
+          <span class="status-badge status-conflict">超過學分上限</span>
+          <p>加選此課程後將超過本學期學分上限，請先退選其他選修課程。</p>
+        {% else %}
+          <span class="status-badge status-done">可加選</span>
+          <p>此時段沒有衝突，加選後會立即排入您的課表。</p>
+          <form method="post" action="{% url 'courses:course_enroll' course.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> 加選此課程（{{ course.credits }} 學分）</button>
+          </form>
+        {% endif %}
+      </div>
+    </section>
+
+    {% if enrollment %}
+    <section class="panel">
+      <div class="panel-header"><h2 class="panel-title">出席統計</h2></div>
+      <div class="ring-block">
+        <div class="ring{% if attendance.rate is not None and attendance.rate < 80 %} is-warn{% endif %}" style="--p: {{ attendance.rate|default:0 }}">
+          <span>{% if attendance.rate is not None %}{{ attendance.rate }}%{% else %}—{% endif %}</span>
+        </div>
+        <ul class="attend-counts attend-counts-col">
+          <li class="st-present"><span>{{ attendance.present }}</span>出席</li>
+          <li class="st-late"><span>{{ attendance.late }}</span>遲到</li>
+          <li class="st-absent"><span>{{ attendance.absent }}</span>缺席</li>
+          <li class="st-leave"><span>{{ attendance.leave }}</span>請假</li>
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

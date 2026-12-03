@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}帳號管理{% endblock %}
+{% block page_title %}帳號管理{% endblock %}
+{% block page_subtitle %}所有帳號由管理員建立並發放（學生無法自行註冊）。可在此變更角色、重設密碼及查看學生課表。{% endblock %}
+{% block page_actions %}
+{% if perms.auth.add_user %}<a class="btn btn-primary" href="{% url 'manage:user_add' %}{% if tab %}?role={{ tab }}{% endif %}"><i class="bi bi-person-plus"></i> 新增帳號</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<nav class="tabs" aria-label="依角色篩選">
+  <a class="tab{% if not tab %} active{% endif %}" href="{% url 'manage:users' %}">全部<span>{{ total }}</span></a>
+  {% for value, label in role_choices %}
+  <a class="tab{% if tab == value %} active{% endif %}" href="?role={{ value }}">{{ label }}<span>{% for k, v in counts.items %}{% if k == value %}{{ v }}{% endif %}{% endfor %}</span></a>
+  {% endfor %}
+</nav>
+
+<section class="panel">
+  <div class="table-responsive">
+    <table class="table data-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">使用者</th>
+          <th scope="col">角色</th>
+          <th scope="col">課程／學分</th>
+          <th scope="col">建立日期</th>
+          <th scope="col" class="text-end">管理</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <span class="avatar avatar-sm role-{{ row.role }}">{{ row.user.first_name|default:row.user.username|slice:":1"|upper }}</span>
+              <div>
+                <div class="user-cell-name">{{ row.user.first_name|default:row.user.username }}{% if row.user == user %}<span class="you-tag">您</span>{% endif %}</div>
+                <div class="user-cell-sub">{{ row.user.username }}{% if row.user.email %}・{{ row.user.email }}{% endif %}{% if not row.user.is_active %}・已停用{% endif %}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="role-badge role-{{ row.role }}">{{ row.role_label }}</span></td>
+          <td class="tabular text-nowrap">
+            {% if row.role == "student" %}
+              {% with c=row.user.credit_total|default:0 %}
+              {{ row.user.course_count }} 門・{{ c }} 學分
+              {% if c < credit_min %}<span class="status-badge status-conflict ms-1">未達 {{ credit_min }}</span>{% endif %}
+              {% endwith %}
+              {% if perms.courses.view_enrollment and row.user.is_active %}
+              <a class="btn btn-sm btn-outline-primary ms-2" href="{% url 'courses:student_schedule' row.user.pk %}"><i class="bi bi-calendar-week"></i> 課表</a>
+              {% endif %}
+            {% elif row.role == "teacher" %}
+              授課 {{ row.user.teaching_count }} 門
+            {% else %}<span class="text-muted-2">—</span>{% endif %}
+          </td>
+          <td class="tabular">{{ row.user.date_joined|date:"Y/m/d" }}</td>
+          <td class="text-end">
+            {% if not can_change %}
+            <span class="text-muted-2">僅可檢視</span>
+            {% elif row.user == user or row.user.is_superuser %}
+            <span class="text-muted-2">不可變更</span>
+            {% else %}
+            <div class="row-actions">
+              <form method="post" action="{% url 'manage:user_role' row.user.pk %}" class="role-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <select name="role" class="form-select form-select-sm" aria-label="選擇 {{ row.user.username }} 的角色">
+                  {% for value, label in role_choices %}<option value="{{ value }}"{% if row.role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">套用</button>
+              </form>
+              <form method="post" action="{% url 'manage:user_password' row.user.pk %}" onsubmit="return confirm('確定要為 {{ row.user.username }} 重設密碼嗎？');">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary" title="重設密碼"><i class="bi bi-key"></i> 重設密碼</button>
+              </form>
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5"><div class="empty-state empty-state-sm"><p>此分類沒有帳號。</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{# KPI tiles for a student's schedule. Needs: stats, credits, attendance. #}
+<section class="kpi-grid" aria-label="學習統計">
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-mortarboard"></i></div>
+    <div>
+      <div class="kpi-label">本學期學分</div>
+      <div class="kpi-value"><span data-count="{{ credits.total }}">{{ credits.total }}</span><span class="kpi-unit">/ {{ credits.max }}</span></div>
+      <div class="kpi-sub">{% if credits.ok %}符合 {{ credits.min }}–{{ credits.max }} 學分規定{% else %}<span class="text-warning-2">尚差 {{ credits.missing }} 學分</span>{% endif %}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-journal-bookmark"></i></div>
+    <div>
+      <div class="kpi-label">修課數</div>
+      <div class="kpi-value"><span data-count="{{ stats.total }}">{{ stats.total }}</span><span class="kpi-unit">門</span></div>
+      <div class="kpi-sub">每週 {{ stats.weekly_hours }} 小時</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-calendar-check"></i></div>
+    <div>
+      <div class="kpi-label">今日課程</div>
+      <div class="kpi-value"><span data-count="{{ stats.today }}">{{ stats.today }}</span><span class="kpi-unit">堂</span></div>
+      <div class="kpi-sub">{% if next_course %}下一堂：{{ next_course.label }} {{ next_course.course.start_time|time:"H:i" }}{% else %}尚無課程{% endif %}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-person-check"></i></div>
+    <div>
+      <div class="kpi-label">出席率</div>
+      {% if attendance.rate is not None %}
+      <div class="kpi-value"><span data-count="{{ attendance.rate }}">{{ attendance.rate }}</span><span class="kpi-unit">%</span></div>
+      <div class="kpi-sub">出席 {{ attendance.present }}・遲到 {{ attendance.late }}・缺席 {{ attendance.absent }}・請假 {{ attendance.leave }}</div>
+      {% else %}
+      <div class="kpi-value text-muted-2">—</div>
+      <div class="kpi-sub">尚無點名紀錄</div>
+      {% endif %}
+    </div>
+  </div>
+</section>

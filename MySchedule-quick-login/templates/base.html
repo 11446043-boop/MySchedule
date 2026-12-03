@@ -1,0 +1,145 @@
+{% load static %}<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}我的課表{% endblock %}｜MySchedule</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
+  <script src="{% static 'js/main.js' %}" defer></script>
+</head>
+<body class="app-body">
+{% with view_name=request.resolver_match.view_name %}
+<div class="app-shell">
+
+  {# ===== Sidebar (fixed on desktop, slide-in panel on mobile) ===== #}
+  <aside class="app-sidebar">
+    <div class="offcanvas-lg offcanvas-start sidebar-panel" tabindex="-1" id="appSidebar" aria-labelledby="sidebarLabel">
+      <div class="offcanvas-header">
+        <span class="brand" id="sidebarLabel">
+          <span class="brand-mark"><i class="bi bi-calendar3-week"></i></span>
+          <span class="brand-text">MySchedule<small>我的課表</small></span>
+        </span>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="關閉選單"></button>
+      </div>
+      <div class="offcanvas-body sidebar-body">
+        <a class="brand d-none d-lg-flex" href="{% url 'courses:dashboard' %}">
+          <span class="brand-mark"><i class="bi bi-calendar3-week"></i></span>
+          <span class="brand-text">MySchedule<small>我的課表</small></span>
+        </a>
+        <div class="semester-chip"><i class="bi bi-bookmark"></i> {{ SEMESTER_NAME }}</div>
+
+        <nav class="sidebar-nav" aria-label="主要導覽">
+          {% if role == "admin" %}
+          {# ----- Administrator ----- #}
+          <div class="nav-section">管理員專區</div>
+          <a class="nav-item {% if view_name == 'courses:course_list' or view_name == 'courses:course_detail' or view_name == 'courses:course_update' or view_name == 'courses:course_delete' or view_name == 'courses:take_attendance' or view_name == 'courses:edit_session' %}active{% endif %}" href="{% url 'courses:course_list' %}">
+            <i class="bi bi-journal-text"></i><span>課程管理</span>
+          </a>
+          <a class="nav-item {% if view_name == 'courses:course_create' %}active{% endif %}" href="{% url 'courses:course_create' %}">
+            <i class="bi bi-plus-square"></i><span>新增課程</span>
+          </a>
+          <a class="nav-item {% if view_name == 'manage:users' or view_name == 'manage:user_add' or view_name == 'courses:student_schedule' %}active{% endif %}" href="{% url 'manage:users' %}">
+            <i class="bi bi-people"></i><span>帳號管理</span>
+          </a>
+          {% if user.is_staff %}
+          <a class="nav-item" href="{% url 'admin:index' %}">
+            <i class="bi bi-sliders"></i><span>Django 系統管理</span><i class="bi bi-box-arrow-up-right nav-external"></i>
+          </a>
+          {% endif %}
+
+          {% elif role == "teacher" %}
+          {# ----- Teacher ----- #}
+          <div class="nav-section">教學</div>
+          <a class="nav-item {% if view_name == 'courses:dashboard' %}active{% endif %}" href="{% url 'courses:dashboard' %}">
+            <i class="bi bi-easel"></i><span>教學總覽</span>
+          </a>
+          {% if nav_teaching %}
+          <div class="nav-section">授課課程</div>
+          {% for c in nav_teaching %}
+          <a class="nav-item nav-course {% if course.pk == c.pk %}active{% endif %}" href="{{ c.get_absolute_url }}">
+            <span class="color-dot course-{{ c.color }}"></span><span class="text-truncate">{{ c.name }}</span>
+          </a>
+          {% endfor %}
+          {% endif %}
+
+          {% else %}
+          {# ----- Student ----- #}
+          <div class="nav-section">我的學習</div>
+          <a class="nav-item {% if view_name == 'courses:dashboard' %}active{% endif %}" href="{% url 'courses:dashboard' %}">
+            <i class="bi bi-calendar-week"></i><span>我的課表</span>
+          </a>
+          <a class="nav-item {% if view_name == 'courses:my_courses' or view_name == 'courses:course_detail' %}active{% endif %}" href="{% url 'courses:my_courses' %}">
+            <i class="bi bi-graph-up-arrow"></i><span>課程與出缺席</span>
+          </a>
+          <a class="nav-item {% if view_name == 'courses:course_list' %}active{% endif %}" href="{% url 'courses:course_list' %}">
+            <i class="bi bi-ui-checks-grid"></i><span>選課</span>
+          </a>
+          {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+          <a class="account-card {% if view_name == 'accounts:profile' or view_name == 'accounts:password_change' %}active{% endif %}" href="{% url 'accounts:profile' %}" title="個人資料">
+            <span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+            <span class="account-meta">
+              <span class="account-name">{{ user.first_name|default:user.username }}</span>
+              <span class="account-role"><i class="bi bi-shield-check"></i> {{ user_role }}</span>
+            </span>
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="nav-item nav-logout"><i class="bi bi-box-arrow-left"></i><span>登出</span></button>
+          </form>
+          <div class="sidebar-student-id">學號：{{ STUDENT_ID }}</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  {# ===== Main area ===== #}
+  <div class="app-main">
+    <div class="mobile-topbar d-lg-none">
+      <button class="btn btn-icon" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="開啟選單">
+        <i class="bi bi-list"></i>
+      </button>
+      <a class="brand brand-dark" href="{% url 'courses:dashboard' %}">
+        <span class="brand-mark"><i class="bi bi-calendar3-week"></i></span>
+        <span class="brand-text">MySchedule</span>
+      </a>
+      <span class="mobile-id">學號 {{ STUDENT_ID }}</span>
+    </div>
+
+    <header class="page-header">
+      <div class="page-header-text">
+        {% block breadcrumb %}{% endblock %}
+        <h1 class="page-title">{% block page_title %}我的課表{% endblock %}</h1>
+        <p class="page-subtitle">{% block page_subtitle %}{% endblock %}</p>
+      </div>
+      <div class="page-header-actions">
+        <span class="header-date"><i class="bi bi-calendar-event"></i> {{ today_label }}</span>
+        {% block page_actions %}
+        {% if role == "admin" %}
+        <a class="btn btn-primary" href="{% url 'courses:course_create' %}"><i class="bi bi-plus-lg"></i> 新增課程</a>
+        {% elif role == "student" %}
+        <a class="btn btn-primary" href="{% url 'courses:course_list' %}"><i class="bi bi-ui-checks-grid"></i> 選課</a>
+        {% endif %}
+        {% endblock %}
+      </div>
+    </header>
+
+    <main class="page-content">
+      {% include "includes/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+      <span>MySchedule 我的課表 — 課表與選課管理系統</span>
+      <span>期中作業｜學號：{{ STUDENT_ID }}</span>
+    </footer>
+  </div>
+</div>
+{% endwith %}
+</body>
+</html>

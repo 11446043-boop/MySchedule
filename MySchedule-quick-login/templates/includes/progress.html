@@ -1,0 +1,10 @@
+{# Course progress bar. Needs: course (with held_sessions / total_sessions / progress_percent). #}
+<div class="progress-block">
+  <div class="progress-head">
+    <span>課程進度</span>
+    <strong class="tabular">{{ course.held_sessions }} / {{ course.total_sessions }} 堂</strong>
+  </div>
+  <div class="bar" role="progressbar" aria-label="課程進度" aria-valuenow="{{ course.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+    <span class="bar-fill" style="--p: {{ course.progress_percent }}%"></span>
+  </div>
+</div>

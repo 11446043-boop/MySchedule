@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}編輯課程{% else %}新增課程{% endif %}{% endblock %}
+{% block breadcrumb %}
+<nav class="crumbs" aria-label="頁面路徑">
+  <a href="{% url 'courses:course_list' %}">課程管理</a><i class="bi bi-chevron-right"></i>
+  <span>{% if is_edit %}編輯課程{% else %}新增課程{% endif %}</span>
+</nav>
+{% endblock %}
+{% block page_title %}{% if is_edit %}編輯課程{% else %}新增課程{% endif %}{% endblock %}
+{% block page_subtitle %}{% if is_edit %}修改「{{ course.name }}」的課程資訊，修課學生的課表會立即更新。{% else %}建立新課程後，可指派給學生為必修，或開放學生自行加選。{% endif %}{% endblock %}
+{% block page_actions %}{% endblock %}
+
+{% block content %}
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="alert alert-danger form-alert" role="alert">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <div>{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+  </div>
+  {% elif form.errors %}
+  <div class="alert alert-danger form-alert" role="alert">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <div>資料尚未儲存，請修正下方標示的欄位。</div>
+  </div>
+  {% endif %}
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>基本資訊</h2>
+      <p>課程名稱為必填；授課教師只會看到指派給自己的課程。</p>
+    </div>
+    <div class="form-section-body form-grid-2">
+      {% include "includes/form_field.html" with field=form.name %}
+      {% include "includes/form_field.html" with field=form.teacher %}
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>學分與堂數</h2>
+      <p>學生每學期須修 15–24 學分；總堂數用於計算課程進度。</p>
+    </div>
+    <div class="form-section-body form-grid-2">
+      {% include "includes/form_field.html" with field=form.credits %}
+      {% include "includes/form_field.html" with field=form.total_sessions %}
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>上課時段</h2>
+      <p>使用 24 小時制。同一位教師、同一位學生在同一時段都不可有兩門課程。</p>
+    </div>
+    <div class="form-section-body form-grid-3">
+      {% include "includes/form_field.html" with field=form.weekday %}
+      {% include "includes/form_field.html" with field=form.start_time %}
+      {% include "includes/form_field.html" with field=form.end_time %}
+    </div>
+    <datalist id="time-options">
+      {% for t in form.time_suggestions %}<option value="{{ t }}"></option>{% endfor %}
+    </datalist>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>地點與標示</h2>
+      <p>顏色用於在課表中區分課程。</p>
+    </div>
+    <div class="form-section-body">
+      <div class="form-grid-2">
+        {% include "includes/form_field.html" with field=form.classroom %}
+      </div>
+      <fieldset class="form-field">
+        <legend class="form-label">{{ form.color.label }}</legend>
+        <div class="swatch-group">
+          {% for radio in form.color %}
+          <label class="swatch" for="{{ radio.id_for_label }}">
+            {{ radio.tag }}
+            <span class="swatch-dot course-{{ radio.data.value }}"></span>
+            <span>{{ radio.choice_label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% for error in form.color.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
+      </fieldset>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>選課設定</h2>
+      <p>決定學生是否可自行加選此課程。</p>
+    </div>
+    <div class="form-section-body">
+      <div class="form-check form-switch toggle-field">
+        {{ form.is_open }}
+        <label class="form-check-label" for="{{ form.is_open.id_for_label }}">{{ form.is_open.label }}</label>
+        <div class="form-help">{{ form.is_open.help_text }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="form-section-head">
+      <h2>備註</h2>
+      <p>選填，例如考試日期或注意事項。</p>
+    </div>
+    <div class="form-section-body">
+      {% include "includes/form_field.html" with field=form.notes %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    {% if is_edit %}
+    <a class="btn btn-outline-secondary" href="{{ course.get_absolute_url }}">取消</a>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> 儲存變更</button>
+    {% else %}
+    <a class="btn btn-outline-secondary" href="{% url 'courses:course_list' %}">取消</a>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> 儲存</button>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}教學總覽{% endblock %}
+{% block page_title %}教學總覽{% endblock %}
+{% block page_subtitle %}{{ user.first_name|default:user.username }}，您好。以下是您本學期的授課課表、課程進度與學生出席狀況。{% endblock %}
+
+{% block content %}
+<section class="kpi-grid" aria-label="教學統計">
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-easel"></i></div>
+    <div>
+      <div class="kpi-label">授課課程</div>
+      <div class="kpi-value"><span data-count="{{ stats.total }}">{{ stats.total }}</span><span class="kpi-unit">門</span></div>
+      <div class="kpi-sub">每週 {{ stats.weekly_hours }} 小時</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-people"></i></div>
+    <div>
+      <div class="kpi-label">修課學生</div>
+      <div class="kpi-value"><span data-count="{{ student_total }}">{{ student_total }}</span><span class="kpi-unit">人</span></div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-calendar-check"></i></div>
+    <div>
+      <div class="kpi-label">今日授課</div>
+      <div class="kpi-value"><span data-count="{{ stats.today }}">{{ stats.today }}</span><span class="kpi-unit">堂</span></div>
+      <div class="kpi-sub">{% if next_course %}下一堂：{{ next_course.label }} {{ next_course.course.start_time|time:"H:i" }}{% else %}尚無課程{% endif %}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon"><i class="bi bi-person-check"></i></div>
+    <div>
+      <div class="kpi-label">整體出席率</div>
+      {% if attendance.rate is not None %}
+      <div class="kpi-value"><span data-count="{{ attendance.rate }}">{{ attendance.rate }}</span><span class="kpi-unit">%</span></div>
+      {% else %}<div class="kpi-value text-muted-2">—</div>{% endif %}
+      <div class="kpi-sub">缺席 {{ attendance.absent }} 人次・請假 {{ attendance.leave }} 人次</div>
+    </div>
+  </div>
+</section>
+
+<section class="panel mb-4">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">授課課程</h2>
+      <p class="panel-meta">課程與時段由管理員指派・點選「點名」記錄本堂出缺席</p>
+    </div>
+  </div>
+  {% if courses %}
+  <div class="teach-list">
+    {% for course in courses %}
+    <div class="teach-row course-{{ course.color }}{% if course.is_today %} is-today{% endif %}">
+      <div class="teach-main">
+        <a class="teach-name" href="{{ course.get_absolute_url }}">{{ course.name }}</a>
+        {% if course.is_today %}<span class="today-pill">今天</span>{% endif %}
+        <div class="catalog-meta">
+          <span><i class="bi bi-calendar3"></i> {{ course.get_weekday_display }} {{ course.time_range }}</span>
+          {% if course.classroom %}<span><i class="bi bi-geo-alt"></i> {{ course.classroom }}</span>{% endif %}
+          <span><i class="bi bi-people"></i> {{ course.student_count }} 人</span>
+          <span><i class="bi bi-person-check"></i> 出席率 {% if course.attendance.rate is not None %}{{ course.attendance.rate }}%{% else %}—{% endif %}</span>
+        </div>
+      </div>
+      <div class="teach-progress">{% include "includes/progress.html" %}</div>
+      <div class="teach-actions">
+        {% if course.held_sessions < course.total_sessions %}
+        <a class="btn btn-sm {% if course.is_today %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{% url 'courses:take_attendance' course.pk %}"><i class="bi bi-person-check"></i> 點名</a>
+        {% else %}
+        <span class="status-badge status-done">已結課</span>
+        {% endif %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ course.get_absolute_url }}">查看</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-easel"></i></div>
+    <h3>目前沒有授課課程</h3>
+    <p>管理員為您指派課程後，就會顯示在這裡。</p>
+  </div>
+  {% endif %}
+</section>
+
+<div class="dashboard-grid">
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">授課課表</h2>
+        <p class="panel-meta">{% if timetable.has_weekend %}星期一至星期日{% else %}星期一至星期五{% endif %}</p>
+      </div>
+    </div>
+    {% if courses %}
+    {% include "courses/includes/timetable.html" %}
+    {% else %}
+    <div class="empty-state empty-state-sm"><p>尚無授課時段。</p></div>
+    {% endif %}
+  </section>
+  {% include "courses/includes/upcoming.html" %}
+</div>
+{% endblock %}

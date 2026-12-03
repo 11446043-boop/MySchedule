@@ -1,0 +1,22 @@
+{% load static %}<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}發生錯誤{% endblock %}｜MySchedule</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="error-body">
+  <main class="error-card">
+    <div class="error-code">{% block code %}{% endblock %}</div>
+    <h1 class="error-title">{% block heading %}{% endblock %}</h1>
+    <p class="error-text">{% block message %}{% endblock %}</p>
+    <div class="error-actions">
+      <a class="btn btn-primary" href="/"><i class="bi bi-calendar-week"></i> 返回我的課表</a>
+    </div>
+    <div class="error-foot">MySchedule 我的課表｜學號：11446043</div>
+  </main>
+</body>
+</html>

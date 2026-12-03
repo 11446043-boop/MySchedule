@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}個人資料{% endblock %}
+{% block page_title %}個人資料{% endblock %}
+{% block page_subtitle %}檢視您的帳號資訊、更新姓名與電子郵件，或變更密碼。{% endblock %}
+{% block page_actions %}
+<a class="btn btn-outline-secondary" href="{% url 'accounts:password_change' %}"><i class="bi bi-key"></i> 變更密碼</a>
+{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">帳號資訊</h2>
+        <p class="panel-meta">帳號與角色由管理員設定，無法自行變更。</p>
+      </div>
+    </div>
+    <div class="profile-head">
+      <span class="avatar avatar-lg">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+      <div>
+        <div class="profile-name">{{ user.first_name|default:user.username }}</div>
+        <span class="role-badge role-{{ role }}"><i class="bi bi-shield-check"></i> {{ user_role }}</span>
+      </div>
+    </div>
+    <dl class="detail-list">
+      <div><dt>帳號</dt><dd>{{ user.username }}</dd></div>
+      <div><dt>電子郵件</dt><dd>{{ user.email|default:"未填寫" }}</dd></div>
+      <div><dt>建立日期</dt><dd>{{ user.date_joined|date:"Y/m/d" }}</dd></div>
+      {% if role == "student" %}
+      <div><dt>本學期修課</dt><dd>{{ course_count }} 門・{{ credit_total }} 學分</dd></div>
+      {% elif role == "teacher" %}
+      <div><dt>授課課程</dt><dd>{{ teaching_count }} 門</dd></div>
+      {% else %}
+      <div><dt>學期</dt><dd>{{ SEMESTER_NAME }}</dd></div>
+      {% endif %}
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2 class="panel-title">編輯資料</h2></div>
+    <form method="post" class="panel-form" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_field.html" with field=form.first_name %}
+      {% include "includes/form_field.html" with field=form.email %}
+      <div class="form-actions form-actions-flush">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> 儲存變更</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}學生課表{% endblock %}
+{% block breadcrumb %}
+<nav class="crumbs" aria-label="頁面路徑">
+  <a href="{% url 'manage:users' %}?role=student">帳號管理</a><i class="bi bi-chevron-right"></i><span>學生課表</span>
+</nav>
+{% endblock %}
+{% block page_title %}{{ student.first_name|default:student.username }} 的課表{% endblock %}
+{% block page_subtitle %}帳號 {{ student.username }}・可指派必修課程或移除選課，系統會自動檢查時間衝突與學分上限。{% endblock %}
+{% block page_actions %}{% endblock %}
+
+{% block content %}
+{% include "courses/includes/kpis.html" %}
+
+<div class="dashboard-grid">
+  <div class="side-stack">
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">每週課表</h2>
+          <p class="panel-meta">學生目前看到的課表</p>
+        </div>
+        <div class="legend">
+          <span class="kind-tag kind-required">必修</span>
+          <span class="kind-tag kind-elective">選修</span>
+        </div>
+      </div>
+      {% if courses %}
+      {% include "courses/includes/timetable.html" %}
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-calendar"></i></div>
+        <h3>此學生尚未修習任何課程</h3>
+        <p>請使用「指派必修課程」加入課程，或請學生自行選課。</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><h2 class="panel-title">修課明細</h2><span class="panel-meta">{{ courses|length }} 門・{{ credits.total }} 學分</span></div>
+      {% if courses %}
+      <div class="table-responsive">
+        <table class="table data-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">課程</th><th scope="col">類別</th><th scope="col">學分</th>
+              <th scope="col">時間</th><th scope="col">出席率</th><th scope="col" class="text-end">移除</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for course in courses %}
+            <tr>
+              <td><a class="course-link" href="{{ course.get_absolute_url }}"><span class="color-dot course-{{ course.color }}"></span>{{ course.name }}</a></td>
+              <td><span class="kind-tag kind-{{ course.enrollment.kind }}">{{ course.enrollment.get_kind_display }}</span></td>
+              <td class="tabular">{{ course.credits }}</td>
+              <td class="tabular text-nowrap">{{ course.get_weekday_display }} {{ course.time_range }}</td>
+              <td class="tabular">{% if course.attendance.rate is not None %}{{ course.attendance.rate }}%{% else %}—{% endif %}</td>
+              <td class="text-end">
+                <form method="post" action="{% url 'courses:enrollment_remove' course.enrollment.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button type="submit" class="btn btn-sm btn-link text-danger" title="從課表移除" aria-label="移除 {{ course.name }}"><i class="bi bi-x-lg"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state empty-state-sm"><p>尚無課程。</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="side-stack">
+    {% include "includes/credit_meter.html" %}
+    <section class="panel">
+      <div class="panel-header"><h2 class="panel-title">指派必修課程</h2></div>
+      {% if options %}
+      <form method="post" action="{% url 'courses:enrollment_assign' %}" class="panel-form">
+        {% csrf_token %}
+        <input type="hidden" name="student" value="{{ student.pk }}">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <label class="form-label" for="assign-course">課程</label>
+        <select id="assign-course" name="course" class="form-select" required>
+          {% for option in options %}
+          <option value="{{ option.course.pk }}">{{ option.course.name }}（{{ option.course.credits }} 學分・{{ option.course.get_weekday_display }} {{ option.course.time_range }}）{% if option.conflict %}⚠ 衝突{% elif option.too_many %}⚠ 超過學分{% endif %}</option>
+          {% endfor %}
+        </select>
+        <div class="form-help">標示 ⚠ 的課程會與已修課程時間重疊或超過 {{ credits.max }} 學分，系統將拒絕指派。</div>
+        <button type="submit" class="btn btn-primary w-100 mt-3"><i class="bi bi-person-plus"></i> 指派為必修</button>
+      </form>
+      {% else %}
+      <div class="empty-state empty-state-sm"><p>所有課程都已在此學生的課表中。</p></div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

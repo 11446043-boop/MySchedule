@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}選課{% endblock %}
+{% block page_title %}選課{% endblock %}
+{% block page_subtitle %}選擇本學期要修的課程。系統會自動檢查上課時間是否衝突，以及總學分是否在 {{ credits.min }}–{{ credits.max }} 學分之間。{% endblock %}
+{% block page_actions %}
+<a class="btn btn-outline-secondary" href="{% url 'courses:dashboard' %}"><i class="bi bi-calendar-week"></i> 我的課表</a>
+{% endblock %}
+
+{% block content %}
+{% include "includes/credit_meter.html" %}
+
+<section class="panel">
+  <div class="panel-header panel-header-wrap">
+    <div>
+      <h2 class="panel-title">開放選修課程</h2>
+      <p class="panel-meta">共 {{ open_total }} 門開放課程{% if query %}・搜尋「{{ query }}」找到 {{ rows|length }} 筆{% endif %}</p>
+    </div>
+    <form class="search-form" method="get" role="search">
+      <i class="bi bi-search"></i>
+      <input class="form-control form-control-sm" type="search" name="q" value="{{ query }}" placeholder="搜尋課程、教師或教室" aria-label="搜尋課程">
+      {% if query %}<a class="btn btn-link btn-sm" href="{% url 'courses:course_list' %}">清除</a>{% endif %}
+    </form>
+  </div>
+
+  {% if rows %}
+  <div class="catalog-list">
+    {% for row in rows %}
+    <div class="catalog-item course-{{ row.course.color }}{% if row.enrollment %} is-taken{% endif %}">
+      <div class="catalog-credit"><strong>{{ row.course.credits }}</strong><span>學分</span></div>
+      <div class="catalog-main">
+        <a class="catalog-name" href="{{ row.course.get_absolute_url }}">{{ row.course.name }}</a>
+        <div class="catalog-meta">
+          <span><i class="bi bi-calendar3"></i> {{ row.course.get_weekday_display }} {{ row.course.time_range }}</span>
+          {% if row.course.classroom %}<span><i class="bi bi-geo-alt"></i> {{ row.course.classroom }}</span>{% endif %}
+          <span><i class="bi bi-person"></i> {{ row.course.teacher_name }}</span>
+          <span><i class="bi bi-collection"></i> 共 {{ row.course.total_sessions }} 堂・{{ row.course.student_count }} 人修課</span>
+        </div>
+        {% if row.conflict %}
+        <div class="catalog-warning"><i class="bi bi-exclamation-triangle"></i> 與已修的「{{ row.conflict.name }}」（{{ row.conflict.get_weekday_display }} {{ row.conflict.time_range }}）時間重疊</div>
+        {% elif row.too_many %}
+        <div class="catalog-warning"><i class="bi bi-exclamation-triangle"></i> 加選後將超過 {{ credits.max }} 學分上限</div>
+        {% endif %}
+      </div>
+      <div class="catalog-action">
+        {% if row.enrollment %}
+        <span class="status-badge status-done"><i class="bi bi-check2"></i> 已修（{{ row.enrollment.get_kind_display }}）</span>
+        {% if not row.enrollment.is_required %}
+        <form method="post" action="{% url 'courses:course_drop' row.course.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn btn-sm btn-outline-danger">退選</button>
+        </form>
+        {% endif %}
+        {% elif row.conflict %}
+        <span class="status-badge status-conflict">時間衝突</span>
+        {% elif row.too_many %}
+        <span class="status-badge status-conflict">超過學分上限</span>
+        {% else %}
+        <form method="post" action="{% url 'courses:course_enroll' row.course.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 加選</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif query %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-search"></i></div>
+    <h3>找不到符合的課程</h3>
+    <p>沒有開放課程符合「{{ query }}」。</p>
+    <a class="btn btn-outline-secondary" href="{% url 'courses:course_list' %}">顯示全部課程</a>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-inboxes"></i></div>
+    <h3>目前沒有開放選課的課程</h3>
+    <p>管理員開放課程後，就會顯示在這裡。</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

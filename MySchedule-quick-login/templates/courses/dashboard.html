@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}我的課表{% endblock %}
+{% block page_title %}我的課表{% endblock %}
+{% block page_subtitle %}歡迎回來，{{ user.first_name|default:user.username }}。以下是您本學期的課表、學分與出席狀況。{% endblock %}
+
+{% block content %}
+{% include "courses/includes/kpis.html" %}
+
+<div class="dashboard-grid">
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">每週課表</h2>
+        <p class="panel-meta">{% if timetable.has_weekend %}星期一至星期日{% else %}星期一至星期五{% endif %}・點選課程可查看進度與出缺席</p>
+      </div>
+      <div class="legend">
+        <span class="kind-tag kind-required">必修</span><span class="legend-text">管理員指派</span>
+        <span class="kind-tag kind-elective">選修</span><span class="legend-text">自行加選</span>
+      </div>
+    </div>
+    {% if courses %}
+    {% include "courses/includes/timetable.html" %}
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-calendar-plus"></i></div>
+      <h3>目前課表中沒有課程</h3>
+      <p>本學期須修 {{ credits.min }}–{{ credits.max }} 學分，請前往「選課」選擇課程。</p>
+      <a class="btn btn-primary" href="{% url 'courses:course_list' %}"><i class="bi bi-ui-checks-grid"></i> 前往選課</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="side-stack">
+    {% include "includes/credit_meter.html" %}
+    {% include "courses/includes/upcoming.html" %}
+  </div>
+</div>
+{% endblock %}

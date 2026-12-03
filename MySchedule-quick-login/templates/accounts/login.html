@@ -1,0 +1,44 @@
+{% extends "auth_base.html" %}
+
+{% block title %}登入{% endblock %}
+
+{% block content %}
+<h2 class="auth-title">登入</h2>
+<p class="auth-subtitle">學生、教師與管理員皆由此登入。</p>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-danger form-alert" role="alert">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <div>{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>
+  </div>
+  {% endif %}
+  {% include "includes/form_field.html" with field=form.username %}
+  {% include "includes/form_field.html" with field=form.password %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="btn btn-primary w-100 btn-lg-auth"><i class="bi bi-box-arrow-in-right"></i> 登入</button>
+</form>
+
+<p class="auth-switch"><i class="bi bi-info-circle"></i> 帳號由學校統一建立，如需帳號或忘記密碼，請洽系統管理員。</p>
+{% if demo_accounts %}
+<form method="post" class="border-top mt-4 pt-3">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <fieldset>
+    <legend class="fs-6 fw-bold mb-2">示範帳號快捷登入</legend>
+    <div class="row row-cols-2 g-2">
+      {% for username, label in demo_accounts %}
+      <div class="col">
+        <button type="submit" name="demo_account" value="{{ username }}"
+                class="btn btn-outline-primary text-start w-100 h-100">
+          <span class="d-block">{{ label }}</span>
+          <small>{{ username }}</small>
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+  </fieldset>
+</form>
+{% endif %}
+{% endblock %}

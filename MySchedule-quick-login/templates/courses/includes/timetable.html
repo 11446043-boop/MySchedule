@@ -1,0 +1,51 @@
+{# Weekly timetable. Needs: timetable, courses (each with .enrollment). #}
+{# Desktop / tablet: calendar grid #}
+<div class="timetable-scroll d-none d-md-block">
+  <div class="timetable" style="--days: {{ timetable.columns|length }}; --hour-height: {{ timetable.hour_height }}px;">
+    <div class="tt-head">
+      <div class="tt-corner"></div>
+      {% for col in timetable.columns %}
+      <div class="tt-day{% if col.is_today %} is-today{% endif %}">
+        {{ col.label }}{% if col.is_today %}<span class="today-pill">今天</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="tt-body" style="height: {{ timetable.height }}px;">
+      <div class="tt-times" aria-hidden="true">
+        {% for hour in timetable.hours %}<span class="tt-time" style="top: {{ hour.top }}px;">{{ hour.label }}</span>{% endfor %}
+      </div>
+      {% for col in timetable.columns %}
+      <div class="tt-col{% if col.is_today %} is-today{% endif %}">
+        {% for item in col.items %}
+        <a class="tt-event course-{{ item.course.color }}{% if item.compact %} is-compact{% endif %}"
+           href="{{ item.course.get_absolute_url }}"
+           style="top: {{ item.top }}px; height: {{ item.height }}px;"
+           title="{{ item.course.name }}｜{{ item.course.get_weekday_display }} {{ item.course.time_range }}{% if item.course.classroom %}｜{{ item.course.classroom }}{% endif %}">
+          <span class="tt-event-name">{{ item.course.name }}</span>
+          <span class="tt-event-meta">{{ item.course.time_range }}{% if item.course.classroom %}・{{ item.course.classroom }}{% endif %}</span>
+          {% if not item.compact and item.course.enrollment %}<span class="kind-tag kind-{{ item.course.enrollment.kind }}">{{ item.course.enrollment.get_kind_display }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{# Mobile: simple day-by-day list #}
+<div class="day-list d-md-none">
+  {% for col in timetable.columns %}
+  <div class="day-group{% if col.is_today %} is-today{% endif %}">
+    <div class="day-group-title">{{ col.label }}{% if col.is_today %}<span class="today-pill">今天</span>{% endif %}</div>
+    {% for item in col.items %}
+    <a class="day-item course-{{ item.course.color }}" href="{{ item.course.get_absolute_url }}">
+      <span class="day-item-time">{{ item.course.time_range }}</span>
+      <span class="day-item-name">{{ item.course.name }}{% if item.course.enrollment %} <span class="kind-tag kind-{{ item.course.enrollment.kind }}">{{ item.course.enrollment.get_kind_display }}</span>{% endif %}</span>
+      {% if item.course.classroom %}<span class="day-item-room"><i class="bi bi-geo-alt"></i> {{ item.course.classroom }}</span>{% endif %}
+    </a>
+    {% empty %}
+    <div class="day-empty">沒有課程</div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
